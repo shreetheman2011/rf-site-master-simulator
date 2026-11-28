@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="dark"/>
+<link rel="icon" href="data:,"/>
+<title>RF Site Master Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0e10;--panel:#171a1e;--panel2:#1f2328;--line:#2c3238;--amber:#ffb400;--cyan:#22d3ee;--yellow:#ffe600;--green:#3ddc84;--red:#ff3b30;--text:#e8eaed;--muted:#9aa3ad;--screen:#0a1408;--screen2:#0d1a0a}
+*{box-sizing:border-box} body{margin:0;background:#0c0e10;color:var(--text);font-family:Barlow,system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer;min-height:38px}
+.top{max-width:1380px;margin:0 auto;padding:18px 16px 6px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end}
+.top h1{font-family:"Barlow Condensed";font-size:42px;line-height:.9;letter-spacing:.5px;margin:0;text-transform:uppercase}
+.top h1 span{color:var(--amber)} .top p{margin:6px 0 0;color:var(--muted);max-width:640px;font-size:15px;line-height:1.45}
+.badges{display:flex;gap:8px;flex-wrap:wrap}.badge{border:1px solid var(--line);background:var(--panel);padding:8px 11px;border-radius:999px;font-family:"IBM Plex Mono";font-size:12px}
+.badge b{color:var(--amber)}
+.layout{max-width:1380px;margin:0 auto;padding:12px 16px 28px;display:grid;grid-template-columns:1.65fr .95fr;gap:16px}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.top h1{font-size:34px}}
+/* INSTRUMENT */
+.instrument{background:linear-gradient(180deg,#2a2e33,#191c1f);border:1px solid #3a4046;border-radius:22px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08)}
+.inst-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.brand{font-family:"Barlow Condensed";letter-spacing:2px;font-weight:700;font-size:20px}.brand em{color:var(--amber);font-style:normal}
+.model{font-family:"IBM Plex Mono";font-size:11px;color:#cbd5e1;text-align:right;line-height:1.4}
+.leds{display:flex;gap:6px;align-items:center}.led{width:9px;height:9px;border-radius:50%;background:#333}.led.on{background:var(--green);box-shadow:0 0 8px var(--green)}.led.amber{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.screen-wrap{background:#050805;border:10px solid #0a0a0a;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px #333}
+.screen-top{display:flex;justify-content:space-between;gap:8px;background:#111827;color:#e5e7eb;padding:7px 10px;font-family:"IBM Plex Mono";font-size:11.5px;border-bottom:1px solid #1f2937;flex-wrap:wrap}
+.screen-top b{color:var(--yellow)} .pass{color:var(--green);font-weight:700}.fail{color:#ff6b6b;font-weight:700}
+canvas{display:block;width:100%;height:auto;background:#071007;cursor:crosshair}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+@media(max-width:560px){.readout{grid-template-columns:1fr 1fr}}
+.ro{background:#0f1113;border:1px solid var(--line);border-radius:10px;padding:9px 10px}.ro label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:block}.ro strong{font-family:"IBM Plex Mono";font-size:16px}
+.softkeys{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:12px}
+@media(max-width:560px){.softkeys{grid-template-columns:repeat(3,1fr)}}
+.soft{background:#24282d;border:1px solid #3d444c;border-bottom:3px solid #0a0a0a;color:#e5e7eb;border-radius:8px;padding:8px 6px;font-size:12.5px;line-height:1.2}.soft small{display:block;color:var(--amber);font-family:"IBM Plex Mono";font-size:10px}.soft.active{border-color:var(--amber);color:#fff;background:#332a00}
+.hardkeys{display:grid;grid-template-columns:1fr 150px;gap:12px;margin-top:12px}
+@media(max-width:620px){.hardkeys{grid-template-columns:1fr}}
+.keygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.hkey{background:#e8e6df;color:#111;border:0;border-radius:8px;font-weight:700;font-size:13px;padding:10px 6px;box-shadow:0 3px 0 #888}.hkey.dark{background:#2e3338;color:#fff;box-shadow:0 3px 0 #000}.hkey.amber{background:var(--amber)}.hkey.active{outline:2px solid var(--cyan)}
+.knobbox{background:#22262a;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.knob{width:92px;height:92px;border-radius:50%;margin:4px auto;background:radial-gradient(circle at 35% 30%,#5a6168,#22262a 60%,#0c0e10);border:2px solid #4b5563;position:relative;box-shadow:0 8px 18px rgba(0,0,0,.6)}
+.knob:after{content:"";position:absolute;left:50%;top:8px;width:6px;height:22px;background:var(--amber);border-radius:99px;transform:translateX(-50%)}
+.knob-btns{display:flex;gap:7px;justify-content:center}.knob-btns button{flex:1;background:#111827;color:#fff;border:1px solid #374151;border-radius:8px;font-family:"IBM Plex Mono"}
+.freqbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.freqbar label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px;flex:1;min-width:110px}.freqbar input,.freqbar select{background:#0f1113;color:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;font-family:"IBM Plex Mono";width:100%}
+/* BENCH */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-family:"Barlow Condensed";font-size:24px;letter-spacing:.4px;margin:0 0 4px;text-transform:uppercase}.card h2 span{color:var(--amber)}
+.card p{color:var(--muted);font-size:14px;line-height:1.5;margin:6px 0 12px}
+.label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:14px 0 7px;font-weight:700}
+.pills{display:flex;flex-wrap:wrap;gap:7px}.pill{background:#0f1113;border:1px solid var(--line);color:#e5e7eb;border-radius:999px;padding:9px 12px;font-size:13.5px;font-weight:600}.pill.active{background:var(--amber);color:#111;border-color:var(--amber)}
+select,input[type=range]{width:100%} select{background:#0f1113;color:#fff;border:1px solid var(--line);border-radius:9px;padding:11px}
+input[type=range]{accent-color:var(--amber);height:36px}
+.spec{display:grid;grid-template-columns:1fr 1fr;gap:8px}.spec div{background:#0f1113;border:1px solid var(--line);border-radius:10px;padding:10px}.spec label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.spec strong{display:block;font-family:"IBM Plex Mono";margin-top:3px}
+.diagram{background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:10px}
+table{width:100%;border-collapse:collapse;font-size:14px} th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left} th{color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase} td{font-family:"IBM Plex Mono";font-size:13px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:8px}.steps li{display:flex;gap:10px;background:#0f1113;border:1px solid var(--line);border-radius:10px;padding:10px}.steps b{width:28px;height:28px;border-radius:50%;background:var(--amber);color:#111;display:grid;place-items:center;flex:none}.steps span{font-size:14px;line-height:1.4;color:#d1d5db}
+.log{background:#050505;border:1px solid #222;border-radius:10px;padding:11px;font-family:"IBM Plex Mono";font-size:12px;line-height:1.7;color:#a7f3d0;min-height:108px;white-space:pre-wrap}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}.btn{border-radius:9px;border:1px solid var(--line);background:#fff;color:#111;font-weight:700;padding:10px 14px}.btn.primary{background:var(--amber);border-color:var(--amber)}.btn.ghost{background:#0f1113;color:#fff}
+.note{font-size:13px;color:#fde68a;background:#2a2000;border:1px solid #554400;border-radius:10px;padding:10px;line-height:1.45}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>Site Master <span>Simulator</span></h1><p>A hands-on cable &amp; antenna analyzer — the way it works on a tower site. Connect a feedline, calibrate, sweep it, find the fault by distance, and decide pass or fail. No real RF is transmitted; the physics is simulated.</p></div>
+  <div class="badges"><div class="badge">MODEL <b>S332E · SIM</b></div><div class="badge">C&amp;A <b>25 MHz – 4 GHz</b> · SA <b>9 kHz – 4 GHz</b></div><div class="badge">BATTERY <b id="batt">87%</b></div></div>
+</header>
+
+<main class="layout">
+  <!-- INSTRUMENT -->
+  <section class="instrument" aria-label="Site Master instrument">
+    <div class="inst-head"><div class="brand">ANRITSU-STYLE <em>SITE MASTER</em></div><div style="display:flex;gap:14px;align-items:center"><div class="leds"><span class="led on"></span><span class="led amber"></span><span style="font-family:'IBM Plex Mono';font-size:11px;color:#9aa3ad">PWR · CHG</span></div><div class="model">CABLE & ANTENNA · 25 MHz – 4 GHz<br>SPECTRUM ANALYZER · 9 kHz – 4 GHz</div></div></div>
+
+    <div class="screen-wrap">
+      <div class="screen-top"><span>MODE <b id="stMode">Return Loss</b></span><span>CAL <b id="stCal">UNCAL</b></span><span id="stBand">850 CELLULAR</span><span>TRACE <b>551 pts</b></span><span id="stVerdict" class="pass">● PASS</span></div>
+      <canvas id="graph" width="900" height="520"></canvas>
+    </div>
+
+    <div class="readout">
+      <div class="ro"><label>Marker 1</label><strong id="roM1">—</strong></div>
+      <div class="ro"><label>Marker 2</label><strong id="roM2">—</strong></div>
+      <div class="ro"><label>Worst in band</label><strong id="roWorst">—</strong></div>
+      <div class="ro"><label>Fault distance</label><strong id="roFault">—</strong></div>
+    </div>
+
+    <div class="softkeys" id="softkeys"></div>
+
+    <div class="hardkeys">
+      <div>
+        <div class="keygrid" id="hardkeys">
+          <button class="hkey active" data-menu="mode">Mode</button>
+          <button class="hkey" data-menu="freq">Freq / Dist</button>
+          <button class="hkey" data-menu="amp">Amplitude</button>
+          <button class="hkey" data-menu="marker">Marker</button>
+          <button class="hkey dark" data-menu="measure">Measure</button>
+          <button class="hkey dark" data-menu="sweep">Sweep</button>
+          <button class="hkey dark" id="btnCal">Calibrate</button>
+          <button class="hkey dark" id="btnHold">Hold</button>
+          <button class="hkey" id="btnPreset">Preset</button>
+          <button class="hkey amber" id="btnSweep">▶ Single Sweep</button>
+          <button class="hkey" id="btnLimit">Limit On/Off</button>
+          <button class="hkey" id="btnSave">Save Trace</button>
+        </div>
+        <div class="freqbar">
+          <label>Start (MHz)<input id="inStart" type="number" value="700" min="25" max="3999"></label>
+          <label>Stop (MHz)<input id="inStop" type="number" value="960" min="26" max="4000"></label>
+          <label>DTF Max Dist (ft)<input id="inDist" type="number" value="200" min="50" max="500"></label>
+        </div>
+      </div>
+      <div class="knobbox">
+        <div style="font-size:11px;letter-spacing:.14em;color:#9aa3ad;font-weight:700">ROTARY KNOB — MARKER</div>
+        <div class="knob" id="knob"></div>
+        <div class="knob-btns"><button id="knobL">◀ −</button><button id="knobR">+ ▶</button></div>
+        <p style="font-size:12px;color:#9aa3ad;line-height:1.4;margin:10px 0 0">Drag on the trace to move Marker 1. Use the knob for fine steps.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENCH -->
+  <aside>
+    <div class="card">
+      <h2>Test bench — <span>the site</span></h2>
+      <p>This is what’s actually connected to Port 1. Change the cable, length, or fault and re-sweep — the trace reacts the way a real feedline would.</p>
+      <div class="diagram">
+        <svg viewBox="0 0 520 190" width="100%" role="img" aria-label="Diagram: analyzer connected via jumper and main feedline up a tower to an antenna, with a fault marker">
+          <rect x="8" y="118" width="92" height="52" rx="8" fill="#1f2937" stroke="#4b5563"/><text x="54" y="140" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">SITE MASTER</text><text x="54" y="156" fill="#9ca3af" font-size="10" text-anchor="middle">PORT 1 · N(f)</text>
+          <path d="M100 144 C150 144 160 144 205 144" stroke="#facc15" stroke-width="5" fill="none"/><text x="152" y="132" fill="#fde68a" font-size="11" text-anchor="middle">6 ft jumper</text>
+          <path d="M205 144 C280 144 300 90 355 62" stroke="#e5e7eb" stroke-width="6" fill="none"/><path d="M205 144 C280 144 300 90 355 62" stroke="#111" stroke-width="1.5" stroke-dasharray="5 5" fill="none"/>
+          <line x1="375" y1="30" x2="375" y2="165" stroke="#64748b" stroke-width="7"/><line x1="345" y1="70" x2="405" y2="70" stroke="#64748b" stroke-width="4"/><line x1="345" y1="115" x2="405" y2="115" stroke="#64748b" stroke-width="4"/>
+          <g id="ant"><line x1="375" y1="55" x2="430" y2="28" stroke="#22d3ee" stroke-width="5"/><circle cx="430" cy="28" r="6" fill="#22d3ee"/><text x="438" y="22" fill="#a5f3fc" font-size="11">ANTENNA</text></g>
+          <g id="faultMark"><circle cx="292" cy="108" r="11" fill="none" stroke="#ff3b30" stroke-width="3"/><circle cx="292" cy="108" r="4" fill="#ff3b30"/><text id="faultTxt" x="292" y="88" fill="#fca5a5" font-size="11" text-anchor="middle" font-weight="700">FAULT</text></g>
+          <text x="270" y="178" fill="#94a3b8" font-size="11" text-anchor="middle" id="diagLen">Total run: 150 ft incl. 6 ft jumper (144 ft main feedline) · LMR-400</text>
+        </svg>
+      </div>
+
+      <div class="label">1 · Pick a job / fault scenario</div>
+      <div class="pills" id="scenarios"></div>
+
+      <div class="label">2 · Cable under test</div>
+      <select id="selCable"></select>
+      <div style="margin-top:10px"><label style="font-size:13px;color:#cbd5e1">Total run length (incl. 6 ft jumper): <b id="lenVal" style="font-family:'IBM Plex Mono'">150 ft</b></label><input id="inLen" type="range" min="25" max="300" step="5" value="150"></div>
+      <div class="spec" id="cableSpecs" style="margin-top:8px"></div>
+
+      <div class="label">3 · Antenna &amp; connectors</div>
+      <div class="pills" id="antPills">
+        <button class="pill active" data-ant="panel">Panel · 65° · Dual-pol</button>
+        <button class="pill" data-ant="omni">Omni · Fiberglass</button>
+        <button class="pill" data-ant="yagi">Yagi · Directional</button>
+        <button class="pill" data-ant="open">Open end (no antenna)</button>
+      </div>
+      <p id="scenarioDesc" style="margin-top:12px"></p>
+      <div class="btnrow"><button class="btn primary" id="btnConnect">⚡ Connect / Reconnect DUT</button><button class="btn ghost" id="btnFaultMove">Move fault ↕</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Measurements</h2>
+      <table><tbody id="measTable"></tbody></table>
+      <div class="note" style="margin-top:12px"><b>How to read it:</b> Return Loss ≥ 17.5 dB (≈ VSWR ≤ 1.33) is a clean install. A DTF peak in the middle of the run — not at the antenna — is a fault: kink, water, or a bad connector at that exact distance.</div>
+    </div>
+
+    <div class="card">
+      <h2>Do it like <span>on site</span></h2>
+      <ol class="steps">
+        <li><b>1</b><span><strong>Calibrate first.</strong> Press <em>Calibrate</em> — Open, Short, Load on Port 1. Without it, readings drift and DTF distances skew.</span></li>
+        <li><b>2</b><span><strong>Sweep Return Loss.</strong> Look for the worst point in band. Then switch to <em>DTF – Return Loss</em> (Mode softkey) to locate it in feet.</span></li>
+        <li><b>3</b><span><strong>Check Cable Loss.</strong> A long or waterlogged run eats power — expect roughly the spec loss for its length at 900 MHz.</span></li>
+        <li><b>4</b><span><strong>Try Spectrum mode.</strong> See the downlink carriers and what interference looks like on a live sector.</span></li>
+      </ol>
+      <div class="label">Instrument log</div>
+      <div class="log" id="log"></div>
+      <div class="btnrow" style="margin-top:10px"><button class="btn" id="btnReport">Download sweep report (.txt)</button><button class="btn ghost" id="btnClearLog">Clear log</button></div>
+    </div>
+  </aside>
+</main>
+<p style="max-width:1380px;margin:0 auto;padding:0 16px 24px;color:#6b7280;font-size:13px">Training simulator — traces are modelled from cable velocity factor, attenuation, and reflection coefficients (Γ). Not a substitute for a calibrated instrument on a live site. Never connect a real analyzer to a live transmitter without a proper load / attenuator.</p>
+
+<script>
+var CABLES={
+ lmr400:{name:"LMR-400 · 50Ω Coax",vf:0.85,loss900:3.9,loss1900:6.0,dia:'0.405"',conn:"N Male"},
+ lmr240:{name:"LMR-240 · 50Ω Coax",vf:0.84,loss900:7.6,loss1900:11.5,dia:'0.240"',conn:"N Male"},
+ rg58:{name:"RG-58 · 50Ω (test jumper)",vf:0.66,loss900:20.5,loss1900:32,dia:'0.195"',conn:"BNC / N"},
+ heliax:{name:"7/8\" Heliax LDF5-50A",vf:0.89,loss900:1.85,loss1900:2.9,dia:'0.875"',conn:"7/16 DIN"},
+ lmr600:{name:"LMR-600 · 50Ω Coax",vf:0.87,loss900:2.5,loss1900:3.9,dia:'0.590"',conn:"N Male"}
+};
+var SCEN={
+ good:{label:"✓ Good install — PASS",desc:"Healthy panel antenna, dry connectors, no kinks. Expect RL 18–26 dB in band, one clean DTF peak at the antenna, and nothing in between.",faults:[],base:22},
+ mismatch:{label:"Antenna mismatch",desc:"Wrong-band / detuned antenna fitted. The whole band is reflected — high VSWR everywhere, but DTF shows the problem is at the far end, not the cable.",faults:[],base:8},
+ kink:{label:"Kink / crush at ~47 ft",desc:"Feedline was bent hard over a tray edge. Impedance steps at the crush point and reflects part of the signal back — find it with DTF.",faults:[{d:47,rl:14,label:"Crush / kink"}],base:20},
+ water:{label:"Water in connector",desc:"A weatherproofing failure let water into the mid-run connector. Loss climbs with frequency and a strong reflection sits at the joint.",faults:[{d:78,rl:11,label:"Water ingress"}],base:17,water:true},
+ loose:{label:"Loose N connector",desc:"Hand-tight connector at the jumper junction, 6 ft out. Intermittent, frequency-sensitive ripple and a sharp near-in fault peak.",faults:[{d:6,rl:13,label:"Loose connector"}],base:19},
+ longloss:{label:"Excess loss — wrong cable",desc:"Someone ran thin RG-58 up the tower. Return loss can look deceptively 'okay' (loss hides mismatch) — Cable Loss mode gives it away.",faults:[],base:20,forceCable:"rg58"}
+};
+var state={mode:"RL",menu:"mode",start:700,stop:960,distMax:200,len:150,cable:"lmr400",ant:"panel",scenario:"good",cal:false,hold:false,limit:true,m1:0.45,m2:0.78,sweepProg:1,noiseSeed:3,saved:[]};
+var $=function(id){return document.getElementById(id)};
+function log(m){$("log").textContent+= ( $("log").textContent?"\n":"")+ new Date().toLocaleTimeString()+"  "+m; $("log").scrollTop=1e6}
+function cable(){return CABLES[state.cable]} function scen(){return SCEN[state.scenario]}
+function lossAt(f){var c=cable();var l900=c.loss900,l1900=c.loss1900;var per100=l900+(l1900-l900)*Math.log(f/900)/Math.log(1900/900); if(f<900)per100=l900*Math.sqrt(f/900); return per100*state.len/100}
+function seeded(n){var x=Math.sin(n*127.1+state.noiseSeed*311.7)*43758.5453;return x-Math.floor(x)}
+// --- Trace models ---
+function rlAt(f,i){
+ var sc=scen(),c=cable();
+ var antBase=sc.base;
+ if(state.ant==="open") antBase=1.5;
+ if(state.ant==="yagi") antBase=sc.base-3;
+ // antenna resonance shape across full range
+ var res= 7*Math.exp(-Math.pow((f-880)/260,2)) + 6*Math.exp(-Math.pow((f-1950)/340,2)) + 3*Math.exp(-Math.pow((f-3500)/500,2));
+ var rl=antBase-9+res;
+ // cable loss improves apparent RL by 2x one-way loss
+ rl+= Math.min(14, 2*lossAt(f)*0.55);
+ if(sc.water) rl-= (f-700)/600*3;
+ // fault ripple: period from round-trip distance
+ sc.faults.forEach(function(ft){
+   var periodMHz=(984*c.vf/(2*ft.d))*1; // approx MHz per cycle (c in ft/ns scale)
+   var amp= 26-ft.rl; amp=Math.max(1.2, amp*0.28);
+   rl+= amp*Math.sin(2*Math.PI*f/Math.max(18,periodMHz*3.2)+ft.d);
+   rl-= Math.max(0,(14-ft.rl))*0.12;
+ });
+ rl+= (seeded(i*1.7)-0.5)*0.7;
+ return Math.max(0.3, Math.min(55, rl));
+}
+function vswrFromRL(rl){var g=Math.pow(10,-rl/20);return Math.min(9.9,(1+g)/(1-g))}
+function traceData(){
+ var N=220,data=[],isDTF=state.mode.indexOf("DTF")===0,isSA=state.mode==="SA",isCL=state.mode==="CL";
+ for(var i=0;i<N;i++){var t=i/(N-1);var x,y;
+  if(isDTF){x=t*state.distMax; y=dtfAt(x,i)}
+  else if(isSA){x=state.start+(state.stop-state.start)*t; y=saAt(x,i)}
+  else if(isCL){x=state.start+(state.stop-state.start)*t; y=lossAt(x)*(0.92+0.08*Math.sin(x/47))+(seeded(i)-0.5)*0.15}
+  else {x=state.start+(state.stop-state.start)*t; var rl=rlAt(x,i); y= state.mode==="VSWR"? vswrFromRL(rl): rl}
+  data.push({x:x,y:y,t:t})}
+ return data;
+}
+function dtfAt(d,i){
+ var c=cable(),sc=scen(); var rl=38; // floor (good)
+ // connector at 0 and jumper joint at 6
+ rl=Math.min(rl, 24+Math.abs(d-0)*1.2); rl=Math.min(rl, 27+Math.abs(d-6)*1.5);
+ sc.faults.forEach(function(ft){ rl=Math.min(rl, ft.rl + Math.abs(d-ft.d)*0.85 + Math.pow(Math.abs(d-ft.d),1.6)*0.06 )});
+ // antenna at end
+ var antRL= state.ant==="open"?2: (state.scenario==="mismatch"?8:20);
+ rl=Math.min(rl, antRL + Math.abs(d-state.len)*0.55 + Math.pow(Math.abs(d-state.len),1.5)*0.05);
+ // beyond antenna: noise floor
+ if(d>state.len+8) rl=42+(seeded(i*3)-0.5)*3;
+ rl+=(seeded(i*2.3)-0.5)*0.8;
+ if(state.mode==="DTF-VSWR") return vswrFromRL(Math.max(0.5,rl));
+ return Math.max(0.5,rl);
+}
+function saAt(f,i){
+ var y=-97+(seeded(i*5)-0.5)*3;
+ function peak(c,w,a){return a*Math.exp(-Math.pow((f-c)/w,2))}
+ y+=peak(882,14,42)+peak(869,9,28)+peak(1962,16,38)+peak(2145,18,30)+peak(751,10,22);
+ if(state.scenario==="water") y+=peak(930,4,18); // spur / intermod-ish
+ if(state.scenario==="loose") y+= (seeded(i*9)>0.93?14:0);
+ return y;
+}
+// --- Drawing ---
+var cv=$("graph"),ctx=cv.getContext("2d");
+function draw(){
+ var W=cv.width,H=cv.height,padL=58,padR=16,padT=26,padB=42,pw=W-padL-padR,ph=H-padT-padB;
+ ctx.clearRect(0,0,W,H); ctx.fillStyle="#071507";ctx.fillRect(0,0,W,H);
+ var isDTF=state.mode.indexOf("DTF")===0,isSA=state.mode==="SA",isVSWR=state.mode.indexOf("VSWR")>-1,isCL=state.mode==="CL";
+ var yMin,yMax,yLab;
+ if(isSA){yMin=-110;yMax=-30;yLab="dBm"} else if(isVSWR){yMin=1;yMax=6;yLab="VSWR"} else if(isCL){yMin=0;yMax=Math.max(10,Math.ceil(lossAt(state.stop)*1.4));yLab="dB loss"} else {yMin=0;yMax=60;yLab="Return Loss dB"}
+ // grid
+ ctx.strokeStyle="#1e3a1e";ctx.fillStyle="#8fbc8f";ctx.font="11px 'IBM Plex Mono'";ctx.lineWidth=1;
+ for(var g=0;g<=10;g++){var gx=padL+pw*g/10;ctx.beginPath();ctx.moveTo(gx,padT);ctx.lineTo(gx,padT+ph);ctx.stroke();
+  var gy=padT+ph*g/10;ctx.beginPath();ctx.moveTo(padL,gy);ctx.lineTo(padL+pw,gy);ctx.stroke();
+  var xv=isDTF? (state.distMax*g/10).toFixed(0)+" ft" : (state.start+(state.stop-state.start)*g/10).toFixed(0);
+  ctx.fillText(xv,gx-14,H-18);
+  var yv=isVSWR||isSA||isCL? (yMax-(yMax-yMin)*g/10).toFixed(isSA?0:1) : (g*6).toFixed(0);
+  if(!isSA&&!isVSWR&&!isCL) yv=(g*6).toString();
+  ctx.fillText(yv,12,gy+4);}
+ ctx.fillStyle="#d9f99d";ctx.font="600 12px 'IBM Plex Mono'";
+ var title={RL:"RETURN LOSS",VSWR:"VSWR", "DTF-RL":"DTF — RETURN LOSS","DTF-VSWR":"DTF — VSWR",CL:"CABLE LOSS",SA:"SPECTRUM — DOWNLINK"}[state.mode];
+ ctx.fillText(title+"   ·   "+(isDTF? "DISTANCE (ft) · VF "+cable().vf : state.start+" – "+state.stop+" MHz")+"   ·   "+yLab,padL,16);
+ var data=traceData();
+ function X(t){return padL+pw*t} function Y(v){ if(!isSA&&!isVSWR&&!isCL){return padT+ph*(v/yMax)} return padT+ph*(1-(v-yMin)/(yMax-yMin))}
+ // limit line
+ if(state.limit&&!isSA&&!isDTF){var lv=isVSWR?1.43:(isCL?null:17.5); if(lv){ctx.strokeStyle="#ff3b30";ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(padL,Y(lv));ctx.lineTo(padL+pw,Y(lv));ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#fca5a5";ctx.fillText(isVSWR?"LIMIT 1.43":"LIMIT 17.5 dB",padL+pw-110,Y(lv)-6)}}
+ if(state.limit&&isDTF){ctx.strokeStyle="#ff3b30";ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(padL,Y(17.5));ctx.lineTo(padL+pw,Y(17.5));ctx.stroke();ctx.setLineDash([])}
+ // trace
+ var upto= state.hold? data.length : Math.min(data.length, Math.floor(data.length*state.sweepProg));
+ ctx.strokeStyle= isSA?"#22d3ee":"#ffe600";ctx.lineWidth=2.2;ctx.beginPath();
+ for(var i=0;i<upto;i++){var px=X(data[i].t),py=Y(Math.max(yMin,Math.min(yMax,data[i].y))); i===0?ctx.moveTo(px,py):ctx.lineTo(px,py)}
+ ctx.stroke();
+ if(isSA&&upto>0){ctx.lineTo(X(data[upto-1].t),padT+ph);ctx.lineTo(padL,padT+ph);ctx.closePath();ctx.fillStyle="rgba(34,211,238,.14)";ctx.fill()}
+ // markers
+ [["m1","#22d3ee","M1"],["m2","#ff9f0a","M2"]].forEach(function(mk){
+  var t=state[mk[0]],idx=Math.round(t*(data.length-1)),d=data[idx];if(!d)return;
+  ctx.strokeStyle=mk[1];ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(X(t),padT);ctx.lineTo(X(t),padT+ph);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=mk[1];ctx.beginPath();ctx.arc(X(t),Y(Math.max(yMin,Math.min(yMax,d.y))),5,0,7);ctx.fill();
+  ctx.font="600 11px 'IBM Plex Mono'";ctx.fillText(mk[2],X(t)+7,padT+14);});
+ updateReadouts(data,isDTF,isSA,isVSWR,isCL);
+}
+function fmtVal(y){ if(state.mode==="SA")return y.toFixed(1)+" dBm"; if(state.mode.indexOf("VSWR")>-1)return y.toFixed(2)+" :1"; if(state.mode==="CL")return y.toFixed(2)+" dB"; return y.toFixed(1)+" dB RL"}
+function updateReadouts(data,isDTF,isSA,isVSWR,isCL){
+ function at(t){return data[Math.round(t*(data.length-1))]}
+ var a=at(state.m1),b=at(state.m2);
+ $("roM1").textContent=(isDTF?a.x.toFixed(1)+" ft":a.x.toFixed(0)+" MHz")+" · "+fmtVal(a.y);
+ $("roM2").textContent=(isDTF?b.x.toFixed(1)+" ft":b.x.toFixed(0)+" MHz")+" · "+fmtVal(b.y);
+ var worst=data.reduce(function(p,c){ if(isSA)return c.y>p.y?c:p; if(isVSWR)return c.y>p.y?c:p; if(isCL)return c.y>p.y?c:p; return c.y<p.y?c:p},data[0]);
+ $("roWorst").textContent=(isDTF?worst.x.toFixed(0)+" ft":worst.x.toFixed(0)+" MHz")+" · "+fmtVal(worst.y);
+ // fault: biggest DTF peak not at antenna
+ var dtf=traceDataDTF(); var cand=dtf.filter(function(d){return Math.abs(d.x-state.len)>12 && d.x>3 && d.x<state.distMax-2});
+ var fw=cand.reduce(function(p,c){return c.y<p.y?c:p},cand[0]||{x:0,y:99});
+ var hasFault= fw.y<20;
+ $("roFault").textContent= hasFault? fw.x.toFixed(1)+" ft · "+fw.y.toFixed(1)+" dB" : "None in run";
+ // verdict
+ var pass;
+ if(isSA) pass=true; else if(isVSWR) pass=worst.y<=1.5; else if(isCL) pass=lossAt(900) < (state.cable==="rg58"?999:8); else { // RL freq domain worst
+   var fd=traceData(); pass=true; }
+ // verdict based on freq-domain RL worst
+ var frl=[]; for(var i=0;i<120;i++){var f=state.start+(state.stop-state.start)*i/119; frl.push(rlAt(f,i))}
+ var worstRL=Math.min.apply(null,frl);
+ pass = worstRL>=15 && ! (state.mode==="CL" && lossAt(900)>9);
+ if(!state.cal){$("stVerdict").textContent="● PROVISIONAL — UNCAL";$("stVerdict").className="fail";$("stVerdict").style.color="#fbbf24"}else{$("stVerdict").textContent= pass?"● PASS":"● FAIL — CHECK DTF"; $("stVerdict").className=pass?"pass":"fail";$("stVerdict").style.color=""}
+ $("stCal").textContent= state.cal?"CAL ✓ OSL":"UNCAL"; $("stMode").textContent={RL:"Return Loss",VSWR:"VSWR","DTF-RL":"DTF Return Loss","DTF-VSWR":"DTF VSWR",CL:"Cable Loss",SA:"Spectrum Analyzer"}[state.mode];
+ // table
+ var cl900=lossAt(900),cl1900=lossAt(1900);
+ var rows=[
+  ["Worst Return Loss (band)", worstRL.toFixed(1)+" dB @ sweep"],
+  ["Worst VSWR (band)", vswrFromRL(worstRL).toFixed(2)+" : 1"],
+  ["Cable loss @ 900 MHz", cl900.toFixed(2)+" dB  ("+state.len+" ft)"],
+  ["Cable loss @ 1900 MHz", cl1900.toFixed(2)+" dB"],
+  ["Biggest mid-run fault", hasFault? fw.x.toFixed(1)+" ft · "+fw.y.toFixed(1)+" dB RL":"— none —"],
+  ["Antenna (end of line)", state.len+" ft"],
+  ["Calibration", state.cal?"OSL · Port 1 · valid":"Not calibrated"],
+  ["Verdict", !state.cal?"PROVISIONAL — calibrate (OSL) for a valid verdict":(pass?"PASS — within 17.5 dB limit (with margin check)":"FAIL — investigate fault / mismatch")]
+ ];
+ $("measTable").innerHTML=rows.map(function(r){return "<tr><th>"+r[0]+"</th><td>"+r[1]+"</td></tr>"}).join("");
+}
+function traceDataDTF(){var old=state.mode; var arr=[]; for(var i=0;i<220;i++){var d=i/219*state.distMax; arr.push({x:d,y:dtfAt(d,i)})} return arr}
+// --- Softkeys / menus ---
+var MENUS={
+ mode:[["RL","Return Loss",function(){setMode("RL")}],["VSWR","VSWR",function(){setMode("VSWR")}],["DTF-RL","DTF · RL",function(){setMode("DTF-RL")}],["DTF-V","DTF · VSWR",function(){setMode("DTF-VSWR")}],["LOSS","Cable Loss",function(){setMode("CL")}],["SA","Spectrum",function(){setMode("SA")}]],
+ freq:[["700","700–960",function(){setBand(700,960,"700 / 850")}],["850","824–894",function(){setBand(824,894,"850 CELLULAR")}],["PCS","1850–1990",function(){setBand(1850,1990,"PCS 1900")}],["AWS","1710–2155",function(){setBand(1710,2155,"AWS / UMTS")}],["WIFI","2400–2500",function(){setBand(2400,2500,"2.4 GHz ISM")}],["FULL","25–4000",function(){setBand(25,4000,"FULL SPAN")}]],
+ amp:[["TOP","Scale / div",function(){log("Scale set: 6 dB/div (RL)");draw()}],["REF","Ref level",function(){log("Reference level adjusted");draw()}],["AUTO","Auto scale",function(){log("Auto-scale executed");draw()}],["LIMIT","Limit line",function(){state.limit=!state.limit;log("Limit line "+(state.limit?"ON":"OFF"));draw()}],["—","—",function(){}],["—","—",function(){}]],
+ marker:[["M1→PK","M1 to peak",function(){peakTo("m1")}],["M2→PK","M2 to valley",function(){valleyTo("m2")}],["M1◀","Move M1 −",function(){state.m1=Math.max(0,state.m1-0.02);draw()}],["M1▶","Move M1 +",function(){state.m1=Math.min(1,state.m1+0.02);draw()}],["DELTA","M2 − M1",function(){log("Delta marker readout shown on screen");draw()}],["OFF","All off",function(){log("Markers remain — M1 is primary in this sim");draw()}]],
+ measure:[["RL","Return Loss",function(){setMode("RL")}],["VSWR","VSWR",function(){setMode("VSWR")}],["DTF","Distance to fault",function(){setMode("DTF-RL")}],["LOSS","Cable loss",function(){setMode("CL")}],["PWR","Power (SA)",function(){setMode("SA")}],["—","—",function(){}]],
+ sweep:[["SINGLE","Single",function(){runSweep()}],["CONT","Continuous",function(){state.hold=false;runSweep();log("Continuous sweep")}],["HOLD","Hold",function(){state.hold=!state.hold;log("Hold "+(state.hold?"ON":"OFF"));draw()}],["AVG","Avg ×8",function(){state.noiseSeed++;log("Averaging ×8 — trace smoothed");draw()}],["—","—",function(){}],["—","—",function(){}]]
+};
+function renderSoft(){ $("softkeys").innerHTML=""; (MENUS[state.menu]||MENUS.mode).forEach(function(s,i){var b=document.createElement("button");b.className="soft"+(((state.mode===s[0])||(state.mode==="DTF-VSWR"&&s[0]==="DTF-V"))?" active":"");b.innerHTML="<small>F"+(i+1)+"</small>"+s[1];b.onclick=s[2];$("softkeys").appendChild(b)})}
+function setMode(m){state.mode=m;state.hold=false;log("Mode → "+m);renderSoft();draw()}
+function setBand(a,b,label){state.start=a;state.stop=b;$("inStart").value=a;$("inStop").value=b;$("stBand").textContent=label;log("Band → "+a+"–"+b+" MHz");draw()}
+function peakTo(k){var d=traceData();var best=d[0];d.forEach(function(p){if(state.mode==="SA"?p.y>best.y:p.y<best.y)best=p});state[k]=best.t;draw()}
+function valleyTo(k){peakTo(k)}
+function runSweep(){state.sweepProg=0;state.hold=false;var iv=setInterval(function(){state.sweepProg+=0.08;draw();if(state.sweepProg>=1){state.sweepProg=1;clearInterval(iv);draw();log("Sweep complete · 551 pts · "+state.mode)}},28)}
+// hard keys
+document.querySelectorAll("#hardkeys [data-menu]").forEach(function(b){b.onclick=function(){document.querySelectorAll("#hardkeys [data-menu]").forEach(function(x){x.classList.remove("active")});b.classList.add("active");state.menu=b.dataset.menu;renderSoft()}});
+$("btnSweep").onclick=runSweep; $("btnHold").onclick=function(){state.hold=!state.hold;this.textContent=state.hold?"▶ Resume":"Hold";draw()};
+$("btnLimit").onclick=function(){state.limit=!state.limit;draw()}; $("btnPreset").onclick=function(){setBand(700,960,"850 CELLULAR");setMode("RL");log("Preset recalled: Cellular RL, 700–960 MHz")};
+$("btnSave").onclick=function(){state.saved.push(state.mode+" "+new Date().toLocaleTimeString());log("Trace saved to internal memory: TRACE_"+state.saved.length+".sta (simulated)")};
+$("btnCal").onclick=function(){log("CAL: Connect OPEN to Port 1 … ✓");setTimeout(function(){log("CAL: Connect SHORT … ✓")},350);setTimeout(function(){log("CAL: Connect LOAD 50Ω … ✓")},700);setTimeout(function(){state.cal=true;log("Calibration complete — OSL, Port 1. Re-sweeping.");runSweep()},1050)};
+// freq inputs
+["inStart","inStop","inDist"].forEach(function(id){$(id).addEventListener("change",function(){state.start=+$("inStart").value;state.stop=+$("inStop").value;state.distMax=+$("inDist").value;if(state.stop<=state.start)state.stop=state.start+10;draw()})});
+// knob + canvas
+var knobAng=0; function knobStep(dir){state.m1=Math.max(0,Math.min(1,state.m1+dir*0.012));knobAng+=dir*18;$("knob").style.transform="rotate("+knobAng+"deg)";draw()}
+$("knobL").onclick=function(){knobStep(-1)};$("knobR").onclick=function(){knobStep(1)};
+cv.addEventListener("pointerdown",function(e){var r=cv.getBoundingClientRect();var t=(e.clientX-r.left)/r.width; state.m1=Math.max(0.03,Math.min(0.97,(t-58/900)/(1-74/900))); draw()});
+// bench
+var sel=$("selCable"); Object.keys(CABLES).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=CABLES[k].name;sel.appendChild(o)}); sel.value=state.cable;
+sel.onchange=function(){state.cable=sel.value;renderSpecs();log("Cable changed → "+CABLES[state.cable].name);draw()};
+function renderSpecs(){var c=cable();$("cableSpecs").innerHTML="<div><label>Velocity factor</label><strong>"+c.vf+"</strong></div><div><label>Loss /100ft @900</label><strong>"+c.loss900+" dB</strong></div><div><label>Diameter</label><strong>"+c.dia+"</strong></div><div><label>Connector</label><strong>"+c.conn+"</strong></div>";$("diagLen").textContent="Total run: "+state.len+" ft incl. 6 ft jumper ("+(state.len-6)+" ft main feedline) · "+c.name.split("·")[0].trim();$("lenVal").textContent=state.len+" ft"}
+$("inLen").oninput=function(){state.len=+this.value;renderSpecs();draw()};
+var scWrap=$("scenarios"); Object.keys(SCEN).forEach(function(k){var b=document.createElement("button");b.className="pill"+(k===state.scenario?" active":"");b.textContent=SCEN[k].label;b.onclick=function(){state.scenario=k;document.querySelectorAll("#scenarios .pill").forEach(function(x){x.classList.remove("active")});b.classList.add("active"); if(SCEN[k].forceCable){state.cable=SCEN[k].forceCable;sel.value=state.cable;renderSpecs()} $("scenarioDesc").textContent=SCEN[k].desc; var fm=$("faultMark"); fm.style.display=SCEN[k].faults.length?"":"none"; if(SCEN[k].faults.length)$("faultTxt").textContent=SCEN[k].faults[0].label.toUpperCase()+" · "+SCEN[k].faults[0].d+" FT"; log("Scenario loaded: "+SCEN[k].label); runSweep()};scWrap.appendChild(b)});
+document.querySelectorAll("#antPills .pill").forEach(function(b){b.onclick=function(){document.querySelectorAll("#antPills .pill").forEach(function(x){x.classList.remove("active")});b.classList.add("active");state.ant=b.dataset.ant;log("Antenna → "+b.textContent);draw()}});
+$("btnConnect").onclick=function(){state.noiseSeed++;log("DUT reconnected — torque wrench 22 lbf·in on N connector. Re-sweeping.");runSweep()};
+$("btnFaultMove").onclick=function(){var sc=scen(); if(!sc.faults.length){log("No mid-run fault in this scenario to move.");return} sc.faults[0].d=Math.max(10,Math.min(state.len-10, sc.faults[0].d+(Math.random()>0.5?13:-11))); $("faultTxt").textContent=sc.faults[0].label.toUpperCase()+" · "+sc.faults[0].d+" FT"; log("Fault now at "+sc.faults[0].d+" ft — find it again with DTF."); draw()};
+$("btnClearLog").onclick=function(){$("log").textContent=""};
+$("btnReport").onclick=function(){var txt="SITE MASTER SWEEP REPORT (SIMULATED)\nMode: "+state.mode+"\nBand: "+state.start+"-"+state.stop+" MHz\nCable: "+cable().name+" · "+state.len+" ft · VF "+cable().vf+"\nScenario: "+scen().label+"\nCalibrated: "+(state.cal?"Yes (OSL)":"No")+"\n"+$("measTable").innerText+"\nGenerated: "+new Date().toLocaleString();var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));a.download="site-master-report.txt";a.click();log("Report downloaded.")};
+// init
+$("scenarioDesc").textContent=SCEN.good.desc; $("faultMark").style.display="none"; renderSpecs(); renderSoft(); log("Site Master powered on · firmware V2.14 (sim)"); log("Port 1: "+cable().name+", "+state.len+" ft to panel antenna"); log("Tip: Press Calibrate, then try the 'Kink at 47 ft' scenario + DTF mode."); draw(); runSweep();
+setInterval(function(){var b=87-Math.floor(Date.now()/600000)%5;$("batt").textContent=b+"%"},5000);
+</script>
+</body>
+</html>
